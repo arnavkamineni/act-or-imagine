@@ -1,0 +1,103 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,microtype,caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Does Imagining Still Help Without History? A Toy Study\par}
+\vspace{3pt}
+December 2026
+\end{center}
+
+\begin{abstract}
+\noindent
+A toy pushing model that sees its recent past gained from imagining the future after a sudden
+friction drop. Retrained on the same 16 seeds with only the
+current state, it still gains: 36.0 points of success (95\% CI 30.7 to 41.4). In models with history, a matched-speed test finds that a gentler push explains most of
+the gain, and any extra benefit from imagining is inconclusive. That test has not been run
+without history. This is a toy result, not evidence about real robots.
+\end{abstract}
+
+\section{Setup}
+A small transformer pushes a disc to a goal in a 2D simulator. One set of weights acts directly, or
+imagines the next states and then acts on them. Friction drops or rises (0.30 to 0.10 or 0.75), or
+mass falls or rises (1.0 to 0.35 or 2.80\,kg), either from the start or suddenly mid-task. The models
+with \emph{history} see 12 past states and actions. Two new sets see no past at all. \emph{State}
+(main) sees current positions and velocities. \emph{Positions} sees positions only, because one still
+image shows no speed. Seeds, demonstrations, initial weights, training windows and the 512 test
+tasks per seed are identical. Intervals are 95\% $t$ intervals over 16 seeds, with Holm correction
+within families. The plan was written before these models were trained, after the results with history
+were known. One pilot model per set, run with no change in physics, prompted one added rule: if imagining fails with no change at all, that is reported first.
+
+\section{Results}
+\paragraph{Imagining without history.} The gain after a friction drop survives in both sets
+(Table~\ref{tab:gain}). With the full state it is 16.7 points larger than with history (8.7 to 24.8), because
+losing history costs direct mode 32.2 points and imagine mode 15.4. Averaging two direct passes, for
+similar compute, does not reproduce it: imagining stays 37.7 ahead (32.1 to 43.3).
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Success when imagining minus success when acting directly, in points.
+\textsuperscript{*}~difference after correction. \textsuperscript{=}~equivalent within $\pm5$. No mark:
+inconclusive. History is for reference, unmarked.}
+\label{tab:gain}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Change & Timing & History & State & Positions \\
+\midrule
+\input{nohistory_gain.tex}
+\end{tabular}
+\end{table}
+
+\paragraph{Nulls and losses.} For the full state, imagining is equivalent to acting directly after a sudden
+rise in friction or fall in mass. The other effects are inconclusive, even the large loss when mass rises, because seeds vary widely there. With positions only, imagining fails even when nothing changes: 37.2\%
+success against 95.3\%. Both modes also fail when the load rises, so no comparison is possible.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/nohistory.pdf}
+\caption{Success by what the model sees, 95\% intervals. Per change: start, then mid. Dotted: no change.}
+\label{fig:success}
+\end{figure}
+
+\paragraph{Sudden against constant.} Without history the sudden friction drop is still worse than the
+same drop from the start, by 17.2 points in direct mode (14.1 to 20.3) and 11.5 in imagine mode
+(8.1 to 14.8). A model with no memory cannot be misled by old history, so this gap comes from
+the situation at the change. Other timing gaps are equivalent or inconclusive.
+
+\paragraph{Is it a gentler push?} In an exploratory check after these results, direct mode was rerun with
+scaled commands. After the sudden friction drop, a flat 10\% cut beats
+imagining by 5.3 points with history (1.4 to 9.3) and 4.9 without (0.1 to 9.6;
+Table~\ref{tab:gentle}). With no change, imagining pushes more slowly,
+by 2.2\,cm/s with history and 2.3 without. A planned test on 16 new
+seeds with history matched the two speeds: slowing buys 75\% of the gain (54 to 97), and any extra
+benefit from imagining is inconclusive (5.7 points, $-0.01$ to 11.4). That test has not been run without history.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Exploratory. Success (\%) of imagining, and of direct mode with its commands scaled.}
+\label{tab:gentle}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{History} & \multicolumn{3}{c}{State} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & No change & Friction down, mid & Mass up, mid & No change & Friction down, mid & Mass up, mid \\
+\midrule
+Imagine & 99.9 & 84.6 & 93.9 & 91.7 & 69.2 & 77.1 \\
+Direct & 99.3 & 65.3 & 99.0 & 96.4 & 33.2 & 99.7 \\
+Direct $\times\,0.9$ & 99.5 & 89.9 & 99.1 & 95.4 & 74.1 & 100.0 \\
+Direct $\times\,0.8$ & 99.8 & 96.0 & 87.8 & 90.4 & 95.7 & 93.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Limits.} One simulator, one small network, exact states and one average future, where real models
+generate video. The scaling check is uncorrected.
+\end{document}

@@ -1,0 +1,153 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,microtype,caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries When Does Imagining Help After the Unexpected? A Toy Study\par}
+\vspace{3pt}
+December 2026
+\end{center}
+
+\begin{abstract}
+\noindent
+A small model that pushes a disc in simulation can act directly, or imagine the next states first and
+then act. We gave 32 trained models eight sudden changes they had never seen. Compared with direct
+action slowed to the same speed, imagining helped in three (ice patch, moved goal, gust), hurt in
+three (weaker motor, delay, steady wind) and was equivalent within 5 points in two (shove, sensor noise). Only three of
+eight predictions were right. Compared with plain direct action, only two effects are clear: a gain of 33.5
+points on ice and a loss of 38.0 with a weaker motor. Imagining is not a general
+defence against surprise here. This is a toy result and says nothing about real robots.
+\end{abstract}
+
+\section{Setup}
+A transformer with about 109,000 parameters pushes a disc to a goal in a 2D simulator and replans every
+0.2\,s. It was trained with friction and mass that vary between episodes but never within one. Nothing was
+retrained. Each model runs in three modes on the same weights: \emph{direct}; \emph{imagine}, which
+predicts the next 0.4\,s and then the actions that lead there; and \emph{matched}, which is direct with every
+command scaled by one factor per model (mean 0.95) so that it pushes at the speed of imagining. The factor
+is set on separate tasks with no change in physics.
+
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{5pt}
+\caption{The changes, their two strengths, and what was predicted for imagining minus matched.}
+\label{tab:setup}
+\begin{tabular}{@{}llccl@{}}
+\toprule
+Change & What happens & Milder & Stronger & Predicted, and why \\
+\midrule
+Wind gust & Random push for 0.2\,s & 7\,N & 7.5\,N & No difference: cannot be foreseen \\
+Steady wind & Constant random push & 2.45\,N & 2.6\,N & No difference: wind is new to it \\
+Shove & Sideways or backwards & 1.35\,m/s & 1.6\,m/s & No difference: cannot be foreseen \\
+Ice patch & Friction 0.30 falls near goal & to 0.10 & to 0.08 & Helps: gentle on slippery ground \\
+Weaker motor & Part of each command is lost & 60\% & 66\% & Hurts: it stalls under extra load \\
+Sensor noise & Noise on what is observed & 0.9\,cm & 1.2\,cm & Hurts: errors enter twice \\
+Delayed reactions & Commands act late & 0.05\,s & 0.10\,s & No difference: neither mode knows \\
+Goal moves & Goal jumps, model is told & 60\,cm & 70\,cm & No difference: both replan at once \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A sudden change starts at the first replanning step after the object has covered half the distance; the
+ice patch acts when the object reaches it. Strengths were chosen on separate tasks from plain direct
+success alone, aiming for 40--80\%. One setting misses that range: delay comes in
+whole steps, and the milder one leaves direct mode at 96\%. A first round, also direct only, led to finer grids and a larger ice patch.
+Success means ending within 2\,cm of the goal, almost at rest, after 3.5\,s.
+
+The plan, strengths and predictions were frozen before imagining or matched was run on any change. Nothing can foresee a gust or a
+shove, so any benefit there has to come afterwards. The unit is the trained model (512 tasks each), with 95\% $t$ intervals and Holm
+correction over the eight key tests. The models come from two batches of 16 with the same design and
+training. No planned check separates them after correction, so all 32 are used. The closest was delay
+($-8.6$ and $-19.5$ points).
+
+\section{Results}
+With no change, all three modes succeed at least 99\% of the time. Table~\ref{tab:key} gives the planned
+test.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Sudden change, stronger setting: success (\%), and the key difference in points with its 95\%
+interval. ``Equivalent'' means within 5 points.}
+\label{tab:key}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Change & Direct & Imagine & Matched & Imagine $-$ matched & Verdict & Predicted & Prediction \\
+\midrule
+\input{changes_table.tex}
+\end{tabular}
+\end{table}
+
+\paragraph{Wins.} The ice patch gives the largest gain, and imagining also beats plain direct there. The
+other two wins need care. After a gust or a moved goal, imagining does no better than plain direct ($-2.1$ and $-1.9$ points). It beats matched mainly
+because slowing down hurts there. The gust effect is also small: its interval barely passes 5 points.
+
+\paragraph{Losses.} With a weaker motor, imagining succeeds in 13.0\% of tasks, against 50.9\% for
+plain direct. Under delay and steady wind it loses to matched but not clearly to plain direct
+($-3.3$, inconclusive, and $-0.4$, equivalent). There, slowing down helps, and imagining
+does not get that benefit.
+
+\paragraph{Nulls.} Sensor noise costs all modes about the same. The shove result says little: at the
+stronger setting nearly every sideways shove fails in every mode (about 1\% success) and nearly every
+backwards shove succeeds (at least 97\%), so there was no room for a difference.
+
+\paragraph{Milder settings.} Ice, the moved goal, the weaker motor and wind give the same verdicts. The gust, shove and
+delay are equivalent, and noise shows a small loss ($-2.8$, $-4.9$ to $-0.7$).
+
+\paragraph{Sudden or from the start.} This was run for wind, motor, noise and delay. In every mode the
+sudden version is \emph{easier}, by 11 to 55 points, because a change from the start lasts longer.
+From the start, imagining still loses to matched with a weaker motor ($-5.5$, $-9.1$ to $-1.9$) and delay
+($-2.7$, $-3.8$ to $-1.6$), and is equivalent for wind and noise. With those two, direct mode is itself near the floor (9.9\% and 7.3\%).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/changes.pdf}
+\caption{Left: imagining against both forms of direct action; the band is $\pm5$ points. Middle and right: the two
+clearest results over time (exploratory). The dotted line is the command a weakened motor needs to
+keep the object moving. Intervals are 95\% over 32 models.}
+\label{fig:changes}
+\end{figure}
+
+\section{What imagining does differently (exploratory)}
+The plan picks the two key tests with the smallest $p$ values: ice and the weaker motor. Their runs were
+replayed and measured afterwards. The measurements describe and do not prove a cause.
+
+\paragraph{Ice patch: gentler corrections.} Imagining does not avoid the slide. The object goes slightly
+further past the goal than with matched (3.7 against 3.1\,cm). The difference is in bringing it back.
+While touching the object, imagining commands 24.3\,cm/s against 27.5, and it stays in contact for 30.5\% of the time
+against 23.5\%. Matched more often knocks the object past the goal and then back out on the near side:
+18.8\% of its tasks fail that way, against 9.7\%. At the end 28.3\% of its objects are still
+moving, against 15.3\%.
+
+\paragraph{Weaker motor: it settles for too little.} To keep the object moving, the weakened motor needs a
+command of about 58\,cm/s. As the object slows, imagining lowers its commands, and it is above that level for 34.5\% of the time in contact,
+against 49.1\% for matched (Figure~\ref{fig:changes}, right). In 78.3\% of tasks it ends at rest against an object that has stopped short of the goal,
+against 27.9\%. By then it imagines the object creeping at about 6\,cm/s while it
+is almost still. A small command fits that slow future but is too weak to restart the object. Direct mode keeps
+asking for more.
+
+\section{Is there a pattern?}
+The key difference does not follow how matched fails, by ending past the goal or short of it (rank
+correlations 0.05 and 0.33 over eight changes). Three things stand out:
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{In six of eight changes imagining lands within 3.5 points of plain direct.} Four are
+equivalent and two inconclusive. The exceptions are ice and the weaker motor.
+\item \textbf{Those two are also the only ones where imagining pushes clearly more softly than matched after the
+change} ($-3.2$ and $-7.9$\,cm/s while touching). A soft push suits ice and fails with a weak motor.
+\item \textbf{Most other verdicts reflect the slowing.} Slowing direct mode changes success by $-16.2$ points
+when the goal moves, $-5.5$ after a gust, $+6.2$ in wind and $+10.7$ under delay. In all four, imagining commands higher speeds than
+matched after the change, by 1.0 to 1.9\,cm/s. The speeds were matched with no change in physics, and that match does not hold here.
+\end{itemize}
+
+\section{Limits}
+One simulator, one small network, exact states and one average future. ``Matched'' equalizes speed only in
+normal conditions, so the key test does not fully separate imagining from speed. Success at one strength depends on where that strength sits: the ice patch goes
+from 91\% to 8\% success for direct mode as friction falls by only 0.06. The goal had to move further than any goal in training.
+The slowing comparison and Sections 3 and 4 came after the key results were seen.
+\end{document}

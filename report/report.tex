@@ -1,0 +1,174 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,booktabs,graphicx,microtype,caption}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Acting With and Without Imagined Futures\\[2pt]
+under Sudden Friction and Mass Changes: A Toy Study\par}
+\vspace{3pt}
+December 2026
+\end{center}
+
+\begin{abstract}
+\noindent
+World action models can act directly, or imagine a future first and then act. One small model that
+does both with the same weights was trained on a simulated 2D pushing task, and friction or mass was
+changed mid-task or from the start. Over 16 training seeds, only a friction drop makes the sudden
+change clearly worse than the same change from the start: $-17.7$ points of success acting directly
+(95\% CI $-21.5$ to $-14.0$) and $-7.3$ imagining first ($-9.4$ to $-5.1$). Imagining adds 19.3 points
+after the sudden drop, and a second pass of equal cost does not. An exploratory check then found that
+direct action slowed by 10\% beats imagining there by 5.3 points (1.4 to 9.3). On 16 new seeds
+that lead is inconclusive, and a planned test there matched the speed of the two modes. Slowing buys 75\% of the gain (54 to 97), and
+whether imagining adds more is inconclusive (5.7 points, $-0.01$ to 11.4). This is a toy study and is not
+evidence about real robots.
+\end{abstract}
+
+\section{Question}
+Fast-WAM~\cite{fastwam} reports that skipping future prediction at test time costs little if the model
+was trained to predict the future. A later study~\cite{generalize} finds that predicting it generalizes better under
+perturbations such as lighting and camera pose. This toy study asks whether a mid-task change in friction or
+mass is worse than the same change from the start, and whether imagining helps.
+
+\section{Setup}
+\paragraph{Task.} A disc pusher moves a 5\,cm-radius disc to a goal 25 to 45\,cm away. A weak velocity
+servo drives the pusher, so load slows it down. Friction $\mu$ sets how far the object coasts,
+and $\mu m$ sets the load. Success means ending within 2\,cm of the goal, slower than 5\,cm/s, after
+3.5\,s.
+
+\paragraph{Model.} A two-layer transformer (109{,}000 parameters) reads the last 12 states and
+actions and the goal distance, but never $\mu$ or $m$. As in Unified World Models~\cite{uwm}, its input tokens
+decide what it predicts. From history $h$, the next eight states $s$ and actions $a$, it learns four
+problems at once by squared error: $h \to a$, $h \to s$, $(h, s) \to a$ and $(h, a) \to s$. \emph{Direct} mode uses the
+first. \emph{Imagine} mode feeds the second into the third. Both share weights and
+replan every four steps. Each seed trains on 4000 noisy demonstrations~\cite{dart} from a scripted
+expert that knows $\mu$ and $m$. Friction (0.08 to 0.80) and mass (0.3 to 3.0\,kg) vary only between
+demonstrations~\cite{randomization}.
+
+\paragraph{Changes.} From $\mu=0.30$ and $m=1.0$\,kg, one value moves to $\mu=0.10$, $\mu=0.75$,
+$m=0.35$ or $m=2.80$. In \emph{start} the new value holds throughout. In \emph{mid} it begins at the first
+replanning step after the object has covered half the distance (61\% on average). \emph{Mid, wiped} also
+erases the model's history then.
+
+\paragraph{Statistics.} The unit is the trained model: 16 seeds with 512 tasks each, shared by all
+conditions. Intervals are 95\% $t$ intervals; planned tests are Holm-corrected by family. A null is called
+\emph{equivalent} only if it tests as within $\pm5$ points, and \emph{inconclusive} otherwise. The main analysis
+was fixed in writing before these seeds finished training, but after pilots had shown the
+direction of some effects.
+
+\section{Results}
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\caption{Differences in success, in percentage points, with 95\% intervals.
+\textsuperscript{*}~difference after Holm correction. \textsuperscript{=}~equivalent within $\pm5$
+points. No mark: inconclusive.}
+\label{tab:contrasts}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+ & & \textbf{A.} mid & \textbf{D.} mid & \textbf{B.} imagine $-$ direct & \textbf{C.} B, minus \\
+Change & Mode & $-$ start & $-$ mid, wiped & under mid & same under start \\
+\midrule
+\input{contrasts.tex}
+\end{tabular}
+\end{table}
+
+\paragraph{Sudden against constant change.} With no change, both modes succeed on over 99\% of tasks.
+After a friction drop, \emph{mid} is much worse than \emph{start} in both modes
+(Table~\ref{tab:contrasts}, column A). The scripted expert, told the true physics, scores 96.0\% on
+\emph{mid} and 95.0\% on \emph{start}, so a known sudden change is not harder. The other
+gaps are at most 2.8 points, with success near its ceiling. Wiping old history costs
+a further 15.4 to 17.9 points after a friction drop (column D).
+
+\paragraph{Imagination.} After a sudden friction drop, imagining first adds 19.3 points, 10.5 more than under
+the same drop from the start (columns B, C). It adds 5.3 when mass falls, no more
+than from the start, and makes no difference when friction rises. When mass rises the estimate is
+$-5.1$ and inconclusive. With another episode's
+imagined future, the model almost never succeeds.
+
+\paragraph{Other checks (exploratory).} When friction or mass rises, the error in predicting
+states from actions at least doubles at the change, yet success barely moves. Replanning at every step, imagine
+mode falls to 65.6\% after a sudden rise in friction and 69.4\% after a rise in mass.
+
+\section{Follow-up tests}
+These tests were designed after the results above were known, under a separate plan, on the same
+seeds and tasks. Imagining costs two passes, acting directly one. In \emph{refine}, retrained
+models predict their actions again from a draft, at equal cost (within 1\%). In \emph{mirror}, the original weights average the actions for the scene and its
+reflection, at 13\% lower cost. After a sudden friction drop, imagining beats \emph{refine} by 21.5 points
+(16.4 to 26.6) and \emph{mirror} by 20.6 (15.8 to 25.4), so a second pass alone does not explain the
+gain. But \emph{refine} is 6.2 points worse than one pass, so it is a weak rival.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/followup.pdf}
+\caption{Follow-up. Success by size of the friction drop from 0.30 (left, middle) and by time of a drop to
+0.10 (right). Retrained models, 95\% intervals. Equal compute is \emph{refine}.}
+\label{fig:followup}
+\end{figure}
+
+\paragraph{Size and time of the drop.} Down to $\mu=0.15$, \emph{mid} and \emph{start} differ by at most 1.4
+points and imagining adds at most 1.6 over \emph{refine} (Figure~\ref{fig:followup}). At 0.10 and 0.08 it
+adds 21.5 and 29.5. A sudden drop to 0.10 costs direct mode success at every time tested, most at half way.
+
+\section{Does a gentler push explain the gain?}
+\paragraph{Exploratory check, same seeds.} With no change in physics, imagining moves the object 2.2\,cm/s
+more slowly than direct action (1.4 to 2.9). After the results above were known, direct mode was rerun with every
+command cut by a fixed factor. A 10\% cut, slower than imagining, scores 89.9\% after the sudden friction drop
+against 84.6\% for imagining, and 99.5\% with no change.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Planned test on 16 new seeds: success (\%) with 95\% intervals.}
+\label{tab:speed}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & No change & Friction down, mid & Friction down, start & Friction up, mid & Mass up, mid \\
+\midrule
+Imagine & 99.9 [99.8, 100] & 84.3 [80.9, 87.8] & 93.3 [91.1, 95.5] & 87.4 [76.2, 98.5] & 85.2 [73.6, 96.7] \\
+Direct & 99.4 [99.1, 99.7] & 61.6 [57.6, 65.6] & 82.4 [79.2, 85.7] & 99.5 [99.2, 99.8] & 99.3 [98.8, 99.7] \\
+Direct, speed matched & 99.7 [99.4, 99.9] & 78.6 [73.3, 84.0] & 85.8 [83.8, 87.8] & 99.6 [99.3, 99.9] & 99.3 [98.6, 100] \\
+Direct $\times\,0.9$ & 99.8 [99.6, 100] & 88.6 [86.3, 90.9] & 87.6 [85.4, 89.7] & 99.3 [98.1, 100] & 98.5 [96.4, 100] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Planned test, new seeds.} The plan was written before 16 new models were trained. For each, one
+factor slows direct mode to the push speed of imagining, set on separate tasks with no change in
+physics (0.947 on average; the speeds then agree). After the sudden friction drop,
+imagining beats plain direct action by 22.7 points (18.7 to 26.7), so the gain replicates. Against matched
+speed it is 5.7 ahead ($-0.01$ to 11.4, $p=0.0504$), just short of a difference and so \emph{inconclusive}. The 10\% cut is again ahead of
+imagining, by 4.3 points, but inconclusive after correction. When friction is low from the start,
+imagining keeps a clear lead over matched speed, 7.5 points (4.4 to 10.5). When mass falls the two are equivalent. When
+friction or mass rises, it is 4.0 to 14.1 behind, all inconclusive.
+
+\section{Conclusion}
+In this toy, a sudden friction drop hurts more than a constant one, and imagining first softens it. After
+the sudden drop most of that gain comes from pushing more gently, which needs no imagining. Whether
+foresight adds anything there is unresolved, though imagining does keep a lead when friction is low from the
+start. A test of imagination should include a direct mode matched for speed.
+
+The model sees exact states and predicts one average future, while real world action models
+generate video and can sample. \emph{Mid} also differs from \emph{start} in the object's speed at the
+change and in the time left. Most nulls come with success near its ceiling. No real robot was tested.
+
+{\footnotesize
+\renewcommand{\section}[2]{\vspace{8pt}\noindent\textbf{References}}
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{fastwam} T.~Yuan et al. Fast-WAM: Do World Action Models Need Test-time Future Imagination?
+arXiv:2603.16666, 2026.
+\bibitem{generalize} R.~Zhou et al. What Makes World Action Models Generalize? arXiv:2609.34981.
+\bibitem{uwm} C.~Zhu et al. Unified World Models. arXiv:2504.02792, 2025.
+\bibitem{dart} M.~Laskey et al. DART: Noise Injection for Robust Imitation Learning. arXiv:1703.09327,
+2017.
+\bibitem{randomization} X.~Peng et al. Sim-to-Real Transfer of Robotic Control with Dynamics
+Randomization. arXiv:1710.06537, 2017.
+\end{thebibliography}}
+\end{document}

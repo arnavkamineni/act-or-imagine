@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When does imagining the future help a robot?</title>
+<meta name="description" content="An interactive toy study. The same small network pushes a puck by acting directly or by imagining first. Imagining helped on ice and failed badly with a weaker motor.">
+<meta property="og:title" content="When does imagining the future help a robot?">
+<meta property="og:description" content="An interactive toy study: imagining helped on ice and failed badly with a weaker motor.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://arnavkamineni.github.io/act-or-imagine/">
+<meta property="og:image" content="https://arnavkamineni.github.io/act-or-imagine/preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="data/study.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="engine.js">
+<script>
+  // Set the theme before the first paint.
+  (() => {
+    let saved = null;
+    try { saved = localStorage.getItem("theme"); } catch {}
+    const dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    // Without a shared setup the page opens on model 13, so fetch its weights right away.
+    if (location.hash.length < 2) {
+      const link = document.createElement("link");
+      Object.assign(link, { rel: "preload", as: "fetch", crossOrigin: "", href: "data/models/13.bin" });
+      document.head.append(link);
+    }
+  })();
+</script>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to the simulation</a>
+<header class="wrap top">
+  <h1>When does imagining the future help a robot?</h1>
+  <nav aria-label="Links">
+    <a href="https://github.com/arnavkamineni/act-or-imagine">Code</a>
+    <a href="https://github.com/arnavkamineni/act-or-imagine/blob/main/report/changes_report.pdf">Report</a>
+    <button type="button" id="theme" class="link"></button>
+  </nav>
+  <p class="lede">A small network pushes a puck to a goal, acting directly or imagining the next 0.4 seconds first. Then something suddenly changes. <strong>It depends on the change: imagining helped on ice and failed badly with a weaker motor.</strong></p>
+</header>
+
+<main class="wrap">
+  <noscript><p class="notice">The simulation needs JavaScript. The results are in the report linked above.</p></noscript>
+
+  <fieldset class="picker">
+    <legend>What changes?</legend>
+    <div class="stories" id="stories"></div>
+    <div class="chips" id="chips"></div>
+  </fieldset>
+
+  <section id="stage" aria-labelledby="change-name" tabindex="-1">
+    <div class="stage-head">
+      <div>
+        <h2 id="change-name">Ice patch</h2>
+        <p id="change-text">Loading the simulation and the network.</p>
+      </div>
+      <p class="stage-side"><strong id="headline"></strong><span id="run-kind"></span></p>
+    </div>
+
+    <div class="views" id="views"></div>
+
+    <div class="player">
+      <button type="button" id="play" class="primary">Play</button>
+      <button type="button" id="restart">Restart</button>
+      <button type="button" id="trigger" class="trigger" hidden>Change it now</button>
+      <label class="scrub"><span class="hidden">Time in the run</span>
+        <input type="range" id="time" min="0" max="70" step="1" value="0"></label>
+      <output id="clock" for="time">0.0 s</output>
+      <label class="check"><input type="checkbox" id="slow" checked> Half speed</label>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <ul class="legend" aria-label="What the drawing shows">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>Robot</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="puck"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/></svg>Puck</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" class="ring"/></svg>Goal: the puck’s center dot must stop inside this ring (2 cm) within 3.5 s</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h22" class="dash"/></svg>Path the network imagined</li>
+    </ul>
+  </section>
+
+  <div class="below">
+    <section class="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">Try it yourself</h2>
+      <div class="field">
+        <div class="field-top"><label for="strength" id="strength-label">Strength</label><output id="strength-value" for="strength"></output></div>
+        <input type="range" id="strength">
+        <div class="presets" id="presets" role="group" aria-label="Settings the study tested"></div>
+      </div>
+      <fieldset class="field timing">
+        <legend>When it changes</legend>
+        <label><input type="radio" name="timing" value="study" checked> <span id="timing-study">Half way, as in the study</span></label>
+        <label><input type="radio" name="timing" value="manual"> When I say so</label>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="third"> Also show direct, slowed to the speed of imagining</label>
+      <div class="actions">
+        <button type="button" id="new-task">New task</button>
+        <button type="button" id="share">Copy link to this setup</button>
+      </div>
+      <p id="share-note" class="small" role="status"></p>
+    </section>
+
+    <section class="results" aria-labelledby="results-title">
+      <h2 id="results-title">What the study found</h2>
+      <div id="tested">
+        <p class="verdict"><strong id="verdict"></strong> <span id="verdict-text"></span></p>
+        <div id="bars" class="bars"></div>
+        <p class="small" id="bars-note"></p>
+        <h3>Where the puck ended</h3>
+        <div id="targets" class="targets"></div>
+        <p class="small">Each view holds 256 study runs, spread evenly over the models. The ring is the goal, and the puck came from the left. Filled dots are successes. Dots on the edge ended further out.</p>
+      </div>
+      <div id="untested" hidden>
+        <p class="verdict"><strong>Not tested.</strong> <span id="untested-text"></span></p>
+      </div>
+    </section>
+  </div>
+
+  <section class="notes" aria-labelledby="notes-title">
+    <h2 id="notes-title">What this does and does not show</h2>
+    <ul>
+      <li><strong>It is a toy study.</strong> One simulator, one small network with about 109,000 weights, and exact positions instead of camera images. It is not evidence about real robots.</li>
+      <li><strong>Of the eight unexpected changes, only two were clearly different from plain direct mode:</strong> the ice patch (better) and the weaker motor (worse). Friction and mass were a separate, earlier test. There, a gentler push explained most of the gain after a friction drop.</li>
+      <li><strong>Pushing gently matters.</strong> Imagining also makes the robot push more softly, so the study adds a third mode: direct, slowed to the same speed. The speeds were matched with nothing changing, so the comparison does not fully separate the two.</li>
+      <li><strong>The runs that open here are typical, not chosen by hand.</strong> A fixed rule takes the model whose result is nearest the median, then the task whose outcomes rank nearest the middle. Each is one run, not the average.</li>
+      <li><strong>What runs in your browser</strong> is the study’s simulator and its trained weights. New tasks are random and are not part of the study.</li>
+    </ul>
+    <p>Read more: <a href="https://github.com/arnavkamineni/act-or-imagine/blob/main/report/changes_report.pdf">eight unexpected changes</a>, <a href="https://github.com/arnavkamineni/act-or-imagine/blob/main/report/report.pdf">friction and mass</a>, <a href="https://github.com/arnavkamineni/act-or-imagine/blob/main/report/nohistory_report.pdf">models without memory</a>.</p>
+  </section>
+</main>
+<footer class="wrap"><p>Arnav Kamineni, 2026. MIT license.</p></footer>
+</body>
+</html>

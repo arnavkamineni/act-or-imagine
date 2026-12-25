@@ -1,0 +1,81 @@
+{
+ "tasks": 550,
+ "runs": 1650,
+ "different_outcomes": 0,
+ "different_change_times": 0,
+ "largest_puck_gap_cm": 0.9211979895008864,
+ "median_puck_gap_cm": 6.060893355950385e-05,
+ "largest_pusher_gap_cm": 2.1905632788777583,
+ "largest_command_gap_cm_s": 14.96526285970258,
+ "largest_imagined_path_gap_cm": 0.08048717391232282,
+ "worst_run": {
+  "kind": "goal",
+  "seed": 11,
+  "index": 395,
+  "mode": "direct",
+  "strength": 100,
+  "puck": 0.009211979895008864,
+  "pusher": 0.008659556019914975,
+  "command": 0.1496526285970258,
+  "imagined": 0,
+  "outcome": true,
+  "onset": true
+ },
+ "by_change": {
+  "none": {
+   "tasks": 150,
+   "runs": 450,
+   "largest_puck_gap_cm": 0.025691934688903025
+  },
+  "ice": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.01307949933653858
+  },
+  "motor": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.0023971096404095966
+  },
+  "friction": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.016307013067844763
+  },
+  "mass": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.018166218261775287
+  },
+  "gust": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.004095196895920728
+  },
+  "wind": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.07675578402202905
+  },
+  "delay": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.01512917578323546
+  },
+  "goal": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.9211979895008864
+  },
+  "shove": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.0852601476585777
+  },
+  "noise": {
+   "tasks": 40,
+   "runs": 120,
+   "largest_puck_gap_cm": 0.004601962703956191
+  }
+ }
+}
